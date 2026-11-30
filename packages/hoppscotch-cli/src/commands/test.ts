@@ -5,6 +5,7 @@ import path from "path";
 
 import { handleError } from "../handlers/error";
 import { parseDelayOption } from "../options/test/delay";
+import { loadTlsContext } from "../options/test/certs";
 import { parseEnvsData } from "../options/test/env";
 import { IterationDataItem } from "../types/collections";
 import { TestCmdEnvironmentOptions, TestCmdOptions } from "../types/commands";
@@ -40,6 +41,9 @@ export const test = (pathOrId: string, options: TestCmdOptions) => async () => {
     }
 
     const resolvedDelay = delay ? parseDelayOption(delay) : 0;
+
+    // Validates and reads all certificate files before any request is sent
+    const tls = loadTlsContext(options);
 
     const envs = env
       ? await parseEnvsData(options as TestCmdEnvironmentOptions)
@@ -101,6 +105,7 @@ export const test = (pathOrId: string, options: TestCmdOptions) => async () => {
       iterationData: transformedIterationData,
       iterationCount,
       legacySandbox: resolvedLegacySandbox,
+      tls,
     });
     const hasSucceeded = collectionsRunnerResult(report, reporterJunit);
 

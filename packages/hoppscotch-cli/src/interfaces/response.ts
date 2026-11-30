@@ -3,6 +3,7 @@ import { Method } from "axios";
 import { ExpectResult } from "../types/response";
 import { HoppEnvs } from "../types/request";
 import { HoppRESTRequest } from "@hoppscotch/data";
+import type { TlsContext } from "../utils/tls/context";
 
 /**
  * Defines column headers for table stream used to write table
@@ -47,6 +48,7 @@ export interface TestScriptParams {
   envs: HoppEnvs;
   legacySandbox: boolean;
   inheritedTestScripts?: string[];
+  tls?: TlsContext;
 }
 
 /**

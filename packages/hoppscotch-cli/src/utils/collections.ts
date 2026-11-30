@@ -39,6 +39,7 @@ import {
   processRequest,
 } from "./request";
 import { getTestMetrics } from "./test";
+import type { TlsContext } from "./tls/context";
 import { filterValidScripts } from "@hoppscotch/js-sandbox/scripting";
 
 const { WARN, FAIL, INFO } = exceptionColors;
@@ -60,6 +61,7 @@ export const collectionsRunner = async (
     iterationCount,
     iterationData,
     legacySandbox,
+    tls,
   } = param;
 
   const resolvedDelay = delay ?? 0;
@@ -101,7 +103,10 @@ export const collectionsRunner = async (
         envs,
         resolvedDelay,
         requestsReport,
-        legacySandbox
+        legacySandbox,
+        [],
+        [],
+        tls
       );
     }
   }
@@ -117,7 +122,8 @@ const processCollection = async (
   requestsReport: RequestReport[],
   legacySandbox?: boolean,
   ancestorPreRequestScripts: string[] = [],
-  ancestorTestScripts: string[] = []
+  ancestorTestScripts: string[] = [],
+  tls?: TlsContext
 ) => {
   // Accumulate scripts from root -> current collection for inheritance
   // filterValidScripts strips empty, whitespace-only, and module-prefix-only scripts
@@ -151,6 +157,7 @@ const processCollection = async (
       collectionVariables,
       inheritedPreRequestScripts,
       inheritedTestScripts,
+      tls,
     };
 
     // Request processing initiated message.
@@ -214,7 +221,8 @@ const processCollection = async (
       requestsReport,
       legacySandbox,
       inheritedPreRequestScripts,
-      inheritedTestScripts
+      inheritedTestScripts,
+      tls
     );
   }
 };

@@ -117,6 +117,73 @@ hopp [options or commands] arguments
 
     - Opt out from the experimental scripting sandbox.
 
+    #### Client certificates (mutual TLS)
+
+    Requests to servers that require a client certificate can present one.
+    Certificates apply to the main request, `hopp.fetch()`/`pm.sendRequest()`
+    calls in scripts, and the initial Digest auth request. All files are read
+    and validated before any request is sent.
+
+    ##### `--client-certs <file_path>`
+
+    - Path to a JSON (comments allowed) file mapping hostnames to certificates.
+      File paths inside it are relative to the file itself:
+
+      ```jsonc
+      {
+        // Optional extra trusted CAs (PEM), e.g. for a private server CA
+        "ca": ["certs/internal-ca.pem"],
+        "clientCerts": [
+          { "hostname": "api.example.com", "kind": "pem", "cert": "certs/api.crt", "key": "certs/api.key" },
+          { "hostname": "partner.example.org", "kind": "pfx", "pfx": "certs/partner.p12", "passphraseEnv": "PARTNER_CERT_PASS" },
+          { "hostname": "*", "kind": "pem", "cert": "certs/default.crt", "key": "certs/default.key" }
+        ]
+      }
+      ```
+
+    - `hostname` matches the host and its subdomains; the most specific entry
+      wins, and `"*"` is a catch-all used only when nothing else matches. This
+      is the same matching the Hoppscotch app uses. Hosts with no matching
+      entry get no client certificate. IPv4 addresses are supported; IPv6 is not.
+    - Passphrases are never written in the file: `passphraseEnv` names an
+      environment variable holding the passphrase (for a PFX or encrypted key).
+
+    ##### `--client-cert <file_path>`, `--client-key <file_path>`, `--client-pfx <file_path>`
+
+    - A single certificate without a config file: either a PEM certificate and
+      key, or a PFX/PKCS#12 file. It applies to all hosts unless
+      `--client-cert-host` is set. Can be combined with `--client-certs` as long
+      as hostnames don't overlap.
+
+    ##### `--client-passphrase-env <env_var>`
+
+    - Name of the environment variable holding the passphrase for
+      `--client-pfx` or an encrypted `--client-key`.
+
+    ##### `--client-cert-host <hostname>`
+
+    - Restricts the `--client-cert`/`--client-pfx` certificate to this host and
+      its subdomains.
+
+    ##### `--ca-cert <file_path>`
+
+    - Additional trusted CA certificate (PEM) for verifying servers, added to
+      the default trusted CAs. Repeatable.
+
+    Example (CI):
+
+    ```bash
+    export CLIENT_CERT_PASS="$SECRET_FROM_CI"
+    hopp test collection.json \
+      --client-pfx ./client.p12 \
+      --client-passphrase-env CLIENT_CERT_PASS \
+      --client-cert-host api.example.com \
+      --ca-cert ./internal-ca.pem
+    ```
+
+    Behind an HTTP(S) proxy, the certificate is chosen for the original
+    request's host; a redirect to a different host keeps that certificate.
+
 ## Versioning
 
 The Hoppscotch CLI follows **pre-1.0 semantic versioning** conventions while in alpha (version `< 1.0.0`):

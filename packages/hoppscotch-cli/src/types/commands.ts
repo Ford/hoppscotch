@@ -7,6 +7,13 @@ export type TestCmdOptions = {
   iterationCount?: number;
   iterationData?: string;
   legacySandbox?: boolean;
+  clientCerts?: string;
+  clientCert?: string;
+  clientKey?: string;
+  clientPfx?: string;
+  clientPassphraseEnv?: string;
+  clientCertHost?: string;
+  caCert?: string[];
 };
 
 // Consumed in the collection `file_path_or_id` argument action handler
