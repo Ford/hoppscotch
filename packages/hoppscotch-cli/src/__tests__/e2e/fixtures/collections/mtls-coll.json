@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "name": "mtls-coll",
+  "folders": [],
+  "requests": [
+    {
+      "v": "3",
+      "endpoint": "<<baseURL>>/",
+      "name": "mtls-request",
+      "params": [],
+      "headers": [],
+      "method": "GET",
+      "auth": { "authType": "none", "authActive": true },
+      "preRequestScript": "",
+      "testScript": "pw.test(\"Presents the client certificate\", () => {\n  pw.expect(pw.response.status).toBe(200);\n  pw.expect(pw.response.body.cn).toBe(\"client-a\");\n});",
+      "body": { "contentType": null, "body": null },
+      "requestVariables": []
+    }
+  ]
+}

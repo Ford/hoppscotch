@@ -31,6 +31,8 @@ import {
 import { getDurationInSeconds, getMetaDataPairs } from "./getters";
 import { preRequestScriptRunner } from "./pre-request";
 import { getTestScriptParams, hasAllTestsPassed, testRunner } from "./test";
+import type { TlsContext } from "./tls/context";
+import { describeTlsError } from "./tls/errors";
 
 /**
  * Processes given variable, which includes checking for secret variables
@@ -102,7 +104,8 @@ export const createRequest = (req: EffectiveHoppRESTRequest): RequestConfig => {
  */
 export const requestRunner =
   (
-    requestConfig: RequestConfig
+    requestConfig: RequestConfig,
+    tls?: TlsContext
   ): TE.TaskEither<HoppCLIError, RequestRunnerResponse> =>
   async () => {
     const start = hrtime();
@@ -110,6 +113,10 @@ export const requestRunner =
     try {
       // NOTE: Temporary parsing check for request endpoint.
       requestConfig.url = new URL(requestConfig.url ?? "").toString();
+
+      if (tls) {
+        requestConfig.httpsAgent = tls.agentFor(requestConfig.url);
+      }
 
       const baseResponse = await axios(requestConfig);
       const { config } = baseResponse;
@@ -180,7 +187,13 @@ export const requestRunner =
           }
           runnerResponse.headers = transformedHeaders;
         } else if (e.request) {
-          return E.left(error({ code: "REQUEST_ERROR", data: E.toError(e) }));
+          const tlsMessage = describeTlsError(e);
+          return E.left(
+            error({
+              code: "REQUEST_ERROR",
+              data: tlsMessage ? new Error(tlsMessage) : E.toError(e),
+            })
+          );
         }
 
         const end = hrtime(start);
@@ -241,6 +254,7 @@ export const processRequest =
       collectionVariables,
       inheritedPreRequestScripts = [],
       inheritedTestScripts = [],
+      tls,
     } = params;
 
     // Initialising updatedEnvs with given parameter envs, will eventually get updated.
@@ -280,7 +294,8 @@ export const processRequest =
       processedEnvs,
       legacySandbox ?? false,
       collectionVariables,
-      inheritedPreRequestScripts
+      inheritedPreRequestScripts,
+      tls
     )();
     if (E.isLeft(preRequestRes)) {
       printPreRequestRunner.fail();
@@ -321,7 +336,7 @@ export const processRequest =
     // Executing request-runner.
     const requestRunnerRes = await delayPromiseFunction<
       E.Either<HoppCLIError, RequestRunnerResponse>
-    >(requestRunner(requestConfig), delay);
+    >(requestRunner(requestConfig, tls), delay);
     if (E.isLeft(requestRunnerRes)) {
       // Updating report for errors & current result
       report.errors.push(requestRunnerRes.left);
@@ -341,7 +356,8 @@ export const processRequest =
       effectiveRequest,
       updatedEnvs,
       legacySandbox ?? false,
-      inheritedTestScripts
+      inheritedTestScripts,
+      tls
     );
 
     // Executing test-runner.

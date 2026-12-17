@@ -18,6 +18,7 @@ import { HoppEnvs } from "../types/request";
 import { ExpectResult, TestMetrics, TestRunnerRes } from "../types/response";
 import { getDurationInSeconds } from "./getters";
 import { createHoppFetchHook } from "./hopp-fetch";
+import type { TlsContext } from "./tls/context";
 import { combineScriptsWithIIFE, filterValidScripts } from "@hoppscotch/js-sandbox/scripting";
 
 /**
@@ -46,6 +47,7 @@ export const testRunner = (
             envs,
             legacySandbox,
             inheritedTestScripts = [],
+            tls,
           }) => {
             const { status, statusText, headers, responseTime, body } =
               response;
@@ -59,7 +61,7 @@ export const testRunner = (
             };
 
             const experimentalScriptingSandbox = !legacySandbox;
-            const hoppFetchHook = createHoppFetchHook();
+            const hoppFetchHook = createHoppFetchHook(tls);
 
             // Test order: request → root (reverse of pre-request).
             const combinedScript = combineScriptsWithIIFE(
@@ -179,7 +181,8 @@ export const getTestScriptParams = (
   request: HoppRESTRequest,
   envs: HoppEnvs,
   legacySandbox: boolean,
-  inheritedTestScripts: string[] = []
+  inheritedTestScripts: string[] = [],
+  tls?: TlsContext
 ) => {
   const testScriptParams: TestScriptParams = {
     request,
@@ -193,6 +196,7 @@ export const getTestScriptParams = (
     envs,
     legacySandbox,
     inheritedTestScripts,
+    tls,
   };
   return testScriptParams;
 };

@@ -1,5 +1,6 @@
 import axios from "axios";
 import { md5 } from "js-md5";
+import type { TlsContext } from "../tls/context";
 
 import { exceptionColors } from "../getters";
 
@@ -97,13 +98,15 @@ export const generateDigestAuthHeader = async (params: DigestAuthParams) => {
 export const fetchInitialDigestAuthInfo = async (
   url: string,
   method: string,
-  disableRetry: boolean
+  disableRetry: boolean,
+  tls?: TlsContext
 ): Promise<DigestAuthInfo> => {
   try {
     const initialResponse = await axios.request({
       url,
       method,
       validateStatus: () => true, // Allow handling of all status codes
+      ...(tls ? { httpsAgent: tls.agentFor(url) } : {}),
     });
 
     if (disableRetry) {

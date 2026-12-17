@@ -7,6 +7,7 @@ import {
 import { z } from "zod";
 
 import { TestReport } from "../interfaces/response";
+import type { TlsContext } from "../utils/tls/context";
 import { HoppCLIError } from "./errors";
 
 export type FormDataEntry = {
@@ -46,4 +47,5 @@ export type ProcessRequestParams = {
   collectionVariables?: HoppCollectionVariable[];
   inheritedPreRequestScripts?: string[];
   inheritedTestScripts?: string[];
+  tls?: TlsContext;
 };

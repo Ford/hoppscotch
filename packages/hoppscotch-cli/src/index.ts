@@ -79,6 +79,35 @@ program
     "path to a CSV file for data-driven testing"
   )
   .option("--legacy-sandbox", "Opt out from the experimental scripting sandbox")
+  .option(
+    "--client-certs <file_path>",
+    "path to a JSON file mapping hostnames to client certificates for mutual TLS"
+  )
+  .option(
+    "--client-cert <file_path>",
+    "path to a PEM client certificate for mutual TLS (use with --client-key)"
+  )
+  .option(
+    "--client-key <file_path>",
+    "path to the PEM private key for --client-cert"
+  )
+  .option(
+    "--client-pfx <file_path>",
+    "path to a PFX/PKCS#12 client certificate for mutual TLS"
+  )
+  .option(
+    "--client-passphrase-env <env_var>",
+    "name of the environment variable holding the passphrase for --client-pfx or an encrypted --client-key"
+  )
+  .option(
+    "--client-cert-host <hostname>",
+    "restrict the --client-cert/--client-pfx certificate to this host and its subdomains (default: all hosts)"
+  )
+  .option(
+    "--ca-cert <file_path>",
+    "path to an additional trusted CA certificate in PEM format (repeatable)",
+    (value: string, previous: string[] = []) => [...previous, value]
+  )
   .allowExcessArguments(false)
   .allowUnknownOption(false)
   .description("running hoppscotch collection.json file")

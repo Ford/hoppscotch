@@ -104,6 +104,15 @@ export const handleError = <T extends HoppErrorCode>(error: HoppError<T>) => {
       const moreInfo = error.data ? `: ${error.data}` : S.empty;
       ERROR_MSG = `Failed to export the report at ${error.path}${moreInfo}`;
       break;
+    case "INVALID_CERT_CONFIG":
+      ERROR_MSG = `Invalid client certificate configuration: ${parseErrorData(error.data)}`;
+      break;
+    case "CERT_FILE_NOT_FOUND":
+      ERROR_MSG = `Certificate file doesn't exist or can't be read: ${error.path}`;
+      break;
+    case "CERT_PASSPHRASE_MISSING":
+      ERROR_MSG = `The environment variable holding the certificate passphrase is not set: ${error.data}`;
+      break;
   }
 
   if (!S.isEmpty(ERROR_MSG)) {

@@ -8,8 +8,10 @@ vi.mock("axios", () => ({
   },
 }))
 
-vi.mock("axios-cookiejar-support", () => ({
-  wrapper: (instance: any) => instance,
+vi.mock("http-cookie-agent/http", () => ({
+  HttpCookieAgent: vi.fn(),
+  HttpsCookieAgent: vi.fn(),
+  createCookieAgent: vi.fn(() => vi.fn()),
 }))
 
 vi.mock("tough-cookie", () => ({

@@ -1,4 +1,5 @@
 import { HoppCollection } from "@hoppscotch/data";
+import type { TlsContext } from "../utils/tls/context";
 import { HoppEnvPair, HoppEnvs } from "./request";
 
 export type CollectionRunnerParam = {
@@ -8,6 +9,7 @@ export type CollectionRunnerParam = {
   iterationData?: IterationDataItem[][];
   iterationCount?: number;
   legacySandbox: boolean;
+  tls?: TlsContext;
 };
 
 export type HoppCollectionFileExt = "json";

@@ -13,7 +13,11 @@
  */
 
 import type { StoreFile } from "@hoppscotch/kernel"
+import { findMatchingCert } from "@hoppscotch/data"
 import { decryptPassphrase } from "./cert-crypto"
+
+// Matching is shared with the CLI via @hoppscotch/data
+export { findMatchingCert, normalizeCertificateHostname } from "@hoppscotch/data"
 
 // ---------------------------------------------------------------------------
 // Types
@@ -37,48 +41,6 @@ export type ClientCertEntry = {
   /** Hostname or hostname pattern this cert applies to, e.g. "api.example.com" */
   hostname: string
 } & (ClientCertPEM | ClientCertPFX)
-
-// ---------------------------------------------------------------------------
-// Matching
-// ---------------------------------------------------------------------------
-
-/**
- * Returns the best matching cert entry for the given `host`, or `undefined`
- * if no entry matches.  "Best" means the longest (most specific) hostname.
- */
-export function normalizeCertificateHostname(
-  input: string
-): string | undefined {
-  const hostname = input.trim().toLowerCase().replace(/\.$/, "")
-  if (
-    hostname.length > 253 ||
-    !hostname
-      .split(".")
-      .every(
-        (label) =>
-          label.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
-      )
-  )
-    return undefined
-  return hostname
-}
-
-export function findMatchingCert(
-  host: string,
-  certs: readonly ClientCertEntry[]
-): ClientCertEntry | undefined {
-  const hostname = host.toLowerCase().replace(/\.$/, "")
-  let best: ClientCertEntry | undefined
-  for (const entry of certs) {
-    const pattern = entry.hostname.toLowerCase()
-    if (
-      (hostname === pattern || hostname.endsWith(`.${pattern}`)) &&
-      (!best || pattern.length > best.hostname.length)
-    )
-      best = entry
-  }
-  return best
-}
 
 // ---------------------------------------------------------------------------
 // Conversion helpers (to RelayRequest.security.certificates.client shape)

@@ -21,6 +21,7 @@ import { flow, pipe } from "fp-ts/function";
 import * as S from "fp-ts/string";
 import qs from "qs";
 import { createHoppFetchHook } from "./hopp-fetch";
+import type { TlsContext } from "./tls/context";
 
 import { EffectiveHoppRESTRequest } from "../interfaces/request";
 import { HoppCLIError, error } from "../types/errors";
@@ -55,13 +56,14 @@ export const preRequestScriptRunner = (
   envs: HoppEnvs,
   legacySandbox: boolean,
   collectionVariables?: HoppCollectionVariable[],
-  inheritedPreRequestScripts: string[] = []
+  inheritedPreRequestScripts: string[] = [],
+  tls?: TlsContext
 ): TE.TaskEither<
   HoppCLIError,
   { effectiveRequest: EffectiveHoppRESTRequest } & { updatedEnvs: HoppEnvs }
 > => {
   const experimentalScriptingSandbox = !legacySandbox;
-  const hoppFetchHook = createHoppFetchHook();
+  const hoppFetchHook = createHoppFetchHook(tls);
 
   // Pre-request order: root → request.
   const combinedScript = combineScriptsWithIIFE(
@@ -106,7 +108,8 @@ export const preRequestScriptRunner = (
             const result = await getEffectiveRESTRequest(
               finalRequest,
               envForEffectiveRequest,
-              collectionVariables
+              collectionVariables,
+              tls
             );
             // Replace the updatedEnvs from getEffectiveRESTRequest with the one from pre-request script
             // This preserves the global/selected separation
@@ -145,7 +148,8 @@ export const preRequestScriptRunner = (
 export async function getEffectiveRESTRequest(
   request: HoppRESTRequest,
   environment: Environment,
-  collectionVariables?: HoppCollectionVariable[]
+  collectionVariables?: HoppCollectionVariable[],
+  tls?: TlsContext
 ): Promise<
   E.Either<
     HoppCLIError,
@@ -316,7 +320,8 @@ export async function getEffectiveRESTRequest(
       const authInfo = await fetchInitialDigestAuthInfo(
         parseTemplateString(endpoint, resolvedVariables),
         method,
-        request.auth.disableRetry
+        request.auth.disableRetry,
+        tls
       );
 
       // Step 2: Set up the parameters for the digest authentication header

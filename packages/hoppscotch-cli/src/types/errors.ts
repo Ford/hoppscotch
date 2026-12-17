@@ -33,6 +33,9 @@ type HoppErrors = {
   INVALID_SERVER_URL: HoppErrorData;
   SERVER_CONNECTION_REFUSED: HoppErrorData;
   REPORT_EXPORT_FAILED: HoppErrorPath & HoppErrorData;
+  INVALID_CERT_CONFIG: HoppErrorData;
+  CERT_FILE_NOT_FOUND: HoppErrorPath;
+  CERT_PASSPHRASE_MISSING: HoppErrorData;
 };
 
 export type HoppErrorCode = keyof HoppErrors;

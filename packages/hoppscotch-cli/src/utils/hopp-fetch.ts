@@ -1,18 +1,44 @@
-import axios, { Method } from "axios";
+import axios, { AxiosRequestConfig, Method } from "axios";
 import type { HoppFetchHook } from "@hoppscotch/js-sandbox";
-import { wrapper as axiosCookieJarSupport } from "axios-cookiejar-support";
+import { HttpCookieAgent, HttpsCookieAgent } from "http-cookie-agent/http";
+import type { Agent as HttpsAgent } from "node:https";
 import { CookieJar } from "tough-cookie";
+
+import type { TlsContext } from "./tls/context";
+import { describeTlsError } from "./tls/errors";
+import {
+  CookieMultiCertAgent,
+  createAgentSelector,
+} from "./tls/multi-cert-agent";
 
 /**
  * Creates a hopp.fetch() hook implementation for CLI.
  * Uses axios directly for network requests since CLI has no interceptor concept.
  *
+ * @param tls TLS settings (client certificates, extra CAs) for the run
  * @returns HoppFetchHook implementation
  */
-export const createHoppFetchHook = (): HoppFetchHook => {
+export const createHoppFetchHook = (tls?: TlsContext): HoppFetchHook => {
   // Cookie jar maintains cookies across redirects (matches Postman behavior)
   const jar = new CookieJar();
-  const axiosWithCookies = axiosCookieJarSupport(axios.create());
+  const axiosInstance = axios.create();
+
+  const httpAgent = new HttpCookieAgent({ cookies: { jar } });
+  const httpsAgentFor: (url: string) => HttpsAgent = tls
+    ? createAgentSelector(
+        tls.entries,
+        (pinned) =>
+          new CookieMultiCertAgent({
+            entries: tls.entries,
+            extraCAs: tls.extraCAs,
+            pinned,
+            cookies: { jar },
+          })
+      )
+    : (() => {
+        const agent = new HttpsCookieAgent({ cookies: { jar } });
+        return () => agent;
+      })();
 
   return async (input, init) => {
     // Extract URL from different input types
@@ -57,17 +83,16 @@ export const createHoppFetchHook = (): HoppFetchHook => {
     }
 
     // Convert Fetch API options to axios config
-    // Note: Using 'any' for config because axios-cookiejar-support extends AxiosRequestConfig
-    // with 'jar' property that isn't in standard types
-    const config: any = {
+    const config: AxiosRequestConfig = {
       url: urlStr,
       method,
       headers: Object.keys(headers).length > 0 ? headers : {},
       data: body,
       responseType: "arraybuffer", // Prevents binary corruption from string encoding
       validateStatus: () => true, // Don't throw on any status code
-      jar,
-      withCredentials: true, // Required for cookie jar
+      // Cookie-aware agents keep cookies across requests and redirects
+      httpAgent,
+      httpsAgent: httpsAgentFor(urlStr),
     };
 
     // Handle AbortController signal if provided
@@ -76,7 +101,7 @@ export const createHoppFetchHook = (): HoppFetchHook => {
     }
 
     try {
-      const axiosResponse = await axiosWithCookies(config);
+      const axiosResponse = await axiosInstance(config);
 
       // Convert axios response to serializable response (with _bodyBytes)
       // Native Response objects can't cross VM boundaries
@@ -100,7 +125,10 @@ export const createHoppFetchHook = (): HoppFetchHook => {
 
       // Network error or other failure
       throw new Error(
-        `Fetch failed: ${error instanceof Error ? error.message : "Unknown error"}`
+        `Fetch failed: ${
+          describeTlsError(error) ??
+          (error instanceof Error ? error.message : "Unknown error")
+        }`
       );
     }
   };
